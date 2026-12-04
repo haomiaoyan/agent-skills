@@ -25,3 +25,21 @@ jobs:
         run: |
           node scripts/install.mjs --dest "$RUNNER_TEMP/skills-out"
           ls -1 "$RUNNER_TEMP/skills-out"
+
+  validate-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: 校验技能结构与引用
+        run: node scripts/install.mjs --validate
+
+      - name: 安装与链接模式冒烟测试（Windows junction）
+        run: |
+          node scripts/install.mjs --dest "$env:RUNNER_TEMP\skills-out"
+          node scripts/install.mjs --link --dest "$env:RUNNER_TEMP\skills-linked"
+          if (-not (Test-Path "$env:RUNNER_TEMP\skills-linked\plan-sds-review\SKILL.md")) { throw "junction 安装失败" }
+          Get-ChildItem "$env:RUNNER_TEMP\skills-out" -Name

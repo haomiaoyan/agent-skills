@@ -169,6 +169,72 @@ function validateCatalog(entries) {
   return { problems, catalog };
 }
 
+/**
+ * 反向一致性校验：docs/structure.md 里写了、但 catalogue 单向检查覆盖不到的约束。
+ * - 每个技能至少挂一个主题
+ * - 每个分类目录有 README.md，且列出了本类全部技能
+ * - 主题 README 声明的「已收录 N 个」与 catalog.json 一致
+ * - 转发壳的 disable-model-invocation 在 frontmatter 顶层，且转发目标存在
+ */
+function validateStructure(entries, catalog) {
+  const problems = [];
+  const warnings = [];
+  if (!catalog) return { problems, warnings };
+
+  const covered = new Set((catalog.topics || []).flatMap((t) => t.skills || []));
+  for (const e of entries) {
+    if (!covered.has(e.name)) problems.push(`[topics] 技能 ${e.name} 未被任何主题收录`);
+  }
+
+  if (existsSync(SKILLS_DIR)) {
+    const categories = readdirSync(SKILLS_DIR)
+      .filter((d) => statSync(join(SKILLS_DIR, d)).isDirectory())
+      .filter((d) => !existsSync(join(SKILLS_DIR, d, 'SKILL.md')));
+    for (const c of categories) {
+      const readme = join(SKILLS_DIR, c, 'README.md');
+      if (!existsSync(readme)) {
+        problems.push(`[${c}] 分类目录缺少 README.md`);
+        continue;
+      }
+      const text = readFileSync(readme, 'utf8');
+      for (const e of entries.filter((x) => x.category === c)) {
+        if (!text.includes(e.name)) problems.push(`[${c}] README.md 未列出技能 ${e.name}`);
+      }
+    }
+  }
+
+  const cnDigits = { 零: 0, 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 };
+  for (const t of catalog.topics || []) {
+    const p = join(ROOT, 'topics', t.slug, 'README.md');
+    if (!existsSync(p)) continue; // validateCatalog 已报缺 README
+    const m = /##\s*(?:已收录（|当前收录：)\s*([0-9]+|[零一二三四五六七八九十]+)/.exec(readFileSync(p, 'utf8'));
+    if (!m) {
+      warnings.push(`[topics/${t.slug}] README 没有可识别的「已收录（N 个）」声明`);
+      continue;
+    }
+    const declared = /^\d+$/.test(m[1]) ? Number(m[1]) : cnDigits[m[1]];
+    const actual = (t.skills || []).length;
+    if (declared !== undefined && declared !== actual) {
+      problems.push(`[topics/${t.slug}] README 声明 ${declared} 个，catalog.json 实际 ${actual} 个`);
+    }
+  }
+
+  const known = new Set(entries.map((e) => e.name));
+  for (const e of entries) {
+    const text = readFileSync(join(e.dir, 'SKILL.md'), 'utf8');
+    const m = /Call the Skill tool with\s+"([^"]+)"/.exec(text);
+    if (!m) continue;
+    if (!known.has(m[1])) problems.push(`${e.name}：转发目标 ${m[1]} 不存在`);
+    const clean = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
+    const fmBlock = /^---\r?\n([\s\S]*?)\r?\n---/.exec(clean);
+    if (!/^disable-model-invocation:\s*true\s*$/m.test(fmBlock?.[1] || '')) {
+      problems.push(`${e.name}：转发壳缺少顶层 disable-model-invocation: true（写在 metadata 里不生效）`);
+    }
+  }
+
+  return { problems, warnings };
+}
+
 /** 校验单个技能，返回 { name, description, problems[], warnings[] } */
 function checkSkill(dirName, dir = join(SKILLS_DIR, dirName)) {
   const skillMd = join(dir, 'SKILL.md');
@@ -199,6 +265,9 @@ function checkSkill(dirName, dir = join(SKILLS_DIR, dirName)) {
       if (!/^Use when|^[用当]/.test(fm.description)) warnings.push('description 建议以 "Use when…" 开头（便于按场景检索）');
     }
     if (!fm.license) warnings.push('frontmatter 缺 license');
+    if (fm.version && !/^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(fm.version)) {
+      problems.push(`metadata.version 不是语义化版本：${fm.version}`);
+    }
   }
 
   // 引用的相对文件是否存在（只检查 `references/` 与 `assets/` 下的裸路径引用）
@@ -236,6 +305,15 @@ function validateAll(quiet = false) {
   for (const p of cat.problems) {
     bad += 1;
     fail(`[catalog] ${p}`);
+  }
+  const st = validateStructure(entries, cat.catalog);
+  for (const p of st.problems) {
+    bad += 1;
+    fail(`[structure] ${p}`);
+  }
+  if (!quiet) {
+    st.warnings.forEach((w) => warn(`[structure] ${w}`));
+    warned += st.warnings.length;
   }
   if (bad) {
     console.log(`\n校验失败：${bad} 项问题`);

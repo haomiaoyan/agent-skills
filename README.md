@@ -146,7 +146,7 @@ node scripts/install.mjs --only grill-me,grilling
 3. frontmatter 至少写 `name`（与目录名一致）和 `description`（以 `Use when...` 开头，说明**何时**用，不要复述流程）
 4. 在该分类的 `README.md` 表格里补一行
 5. 在 [`topics/catalog.json`](topics/catalog.json) 里把技能名加到对应主题的 `skills` 数组（可加多个主题）
-6. 跑 `node scripts/install.mjs --validate`，通过后提交（校验会检查主题里写的技能名是否真实存在）
+6. 跑 `node scripts/install.mjs --validate`，通过后提交。校验是双向的：既检查主题里写的技能名真实存在，也检查新技能已挂到至少一个主题、分类 README 已列出它、主题 README 的「已收录（N 个）」与实际一致
 
 细则见 [`docs/structure.md`](docs/structure.md) 与 [`topics/README.md`](topics/README.md)。
 
@@ -156,6 +156,8 @@ node scripts/install.mjs --only grill-me,grilling
 cd agent-skills && git pull
 node scripts/install.mjs --force     # 复制模式
 # 或 --link 模式下直接 git pull 就生效
+
+每次发布后在仓库根打 tag 并推送（如 `git tag -a v1.0.0 -m "release" && git push --tags`），便于回滚到稳定版本。
 ```
 
 ## License

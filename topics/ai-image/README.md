@@ -6,19 +6,20 @@
 
 这是**如实记录，不是遗漏**。本仓库的技能是从 NEUROATLAS（神经信号科普可视化站）项目的方法论整理出来的，那次实战没有用到图像生成能力——项目里的视觉全是 CSS / Canvas / SVG 手写实现的，没有 AI 出图环节。
 
-四类主题里只有这一类目完全为空，`catalog.json` 里写的是 `"skills": []`。空类目保留在这里，是为了以后补技能时有个明确的落点。
+五个主题里有两个空类目（AI 绘图、AI 视频），`catalog.json` 里写的都是 `"skills": []`。空类目保留在这里，是为了以后补技能时有个明确的落点。
 
 ## 本地已有的相关能力（未收录）
+
+以下是编写时的环境快照（2026-11-17），条目可能已随环境变化；收录前先确认技能仍存在且许可未变。
 
 | 技能 | 侧重 | 署名 / 许可 |
 |---|---|---|
 | `banner-design` | 横幅 / 社媒配图，22 种风格、多平台尺寸 | claudekit / MIT |
-| `guizang-social-card-skill` | 小红书图文、3:4 封面、Live Photo 卡片、公众号封面 | 未标注 |
 | `design` | Logo 生成（55 种风格）、CIP 样机、图标（15 种风格） | claudekit / MIT |
 | `brand` | 品牌视觉识别与素材管理 | claudekit |
 | `pdf-converter` / `markitdown-skill` | 图片 OCR、文档转图 | 未标注 |
 
-还有一层是运行时自带的生图能力（`generate_image` / `edit_image` 工具，当前默认 google gemini-3.1-flash-image），那是工具而非 skill，不归本仓库管理。
+还有一层是运行时自带的生图能力：WorkBuddy 里是 `ImageGen`（文生图 / 图生图）与 `VideoGen`（文生视频 / 图生视频）；Claude Code 等环境的工具名不同。那是工具而非 skill，不归本仓库管理。
 
 ## 为什么没有直接收进来
 

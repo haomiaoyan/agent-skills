@@ -30,11 +30,12 @@ skills/                              自有技能
 │       ├── SKILL.md
 │       ├── references/
 │       └── assets/
-├── verification/                    验收与验证（声称完成之前）
-│   ├── README.md
-│   └── web-acceptance-harness/
-│       └── SKILL.md
-└── third-party/                     第三方技能（在仓库外层，见下）
+└── verification/                    验收与验证（声称完成之前）
+    ├── README.md
+    └── web-acceptance-harness/
+        └── SKILL.md
+
+third-party/                         第三方技能（与 skills/ 同级，不在其内部）
 ```
 
 单个技能目录的结构：
@@ -111,6 +112,8 @@ skills/planning/<alias>/      ← 壳，指向实体
 
 每个主题 README 写清：本主题收了哪些技能及归到这里的理由、本地有但按版权规则没收录的相关能力、怎么补这一类、按主题安装的命令。**不要为凑类目造空壳技能**——没有实测支撑的技能不写。
 
+「本地有、未收录」表是环境快照，条目会随环境漂移：只写当次确认存在的技能，并在标题下注明快照时间。`--validate` 不检查这类外部事实，因为它依赖读者本机的安装状态。
+
 `--topic` 与 `--only` 取交集；`--topic` 多个主题取并集。
 
 ## SKILL.md 的 frontmatter
@@ -166,6 +169,11 @@ node scripts/install.mjs --validate
 - `name` 与目录名一致、格式合法
 - `description` 未超长、以 `Use when` 开头（缺前缀只告警）
 - 正文里 `` `references/xxx` `` / `` `assets/xxx` `` 形式的引用，文件真实存在
+- 每个技能至少被 `topics/catalog.json` 的一个主题收录（防止新增技能漏挂主题）
+- 每个分类目录有 README.md，且 README 里列出了本类全部技能
+- 各主题 README 的「已收录（N 个）」与 `catalog.json` 的实际数量一致
+- 转发壳含顶层 `disable-model-invocation: true`，且指向的实体技能存在
+- `metadata.version` 符合语义化版本格式
 - 文件无 UTF-8 BOM（有则告警：部分运行时解析 frontmatter 会失败）
 - `topics/catalog.json` 可解析；主题 slug 合法且不重复；每个主题有 README；引用的技能名真实存在
 
@@ -175,7 +183,7 @@ node scripts/install.mjs --validate
 
 - 内容有实质改动 → 递增 `metadata.version`
 - 破坏性改动（删字段、改语义）→ 主版本号 +1
-- 在仓库根 `git tag` 打标记，便于回滚到某个稳定版本
+- 在仓库根 `git tag` 打标记并推送，便于回滚到某个稳定版本；未打 tag 的版本不算发布
 
 ## 什么不该进这个仓库
 
